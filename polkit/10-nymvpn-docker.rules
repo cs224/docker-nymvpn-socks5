@@ -1,0 +1,9 @@
+/* Allow only the container root user to access the NymVPN daemon socket. */
+polkit.addRule(function(action, subject) {
+    if (action.id == "com.nymvpn.vpnd.unix-access" &&
+        subject.user == "root") {
+        return polkit.Result.YES;
+    }
+
+    return polkit.Result.NOT_HANDLED;
+});

@@ -1,0 +1,23 @@
+secrets.env
+.env
+.DS_Store
+
+# Runtime state. These directories are mounted into the container and may
+# contain account state, device identifiers, keys, databases, and logs.
+config/nymvpn1/etc/*
+config/nymvpn1/lib/*
+config/nymvpn1/logs/*
+
+!config/nymvpn1/etc/.gitkeep
+!config/nymvpn1/lib/.gitkeep
+!config/nymvpn1/logs/.gitkeep
+
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.err
+*.key
+*.pem
+mnemonic.json
+access_code.json

@@ -1,0 +1,15 @@
+.git
+.env
+secrets.env
+.DS_Store
+
+config/
+*.log
+*.err
+*.db
+*.sqlite
+*.sqlite3
+*.key
+*.pem
+mnemonic.json
+access_code.json
