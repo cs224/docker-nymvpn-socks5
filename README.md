@@ -19,13 +19,24 @@ That gist was connected to the blog post:
 https://weisser-zwerg.dev/posts/digital-civil-rights-networking-nym-node-operator-guide-2026/
 
 The old gist followed an older NymVPN CLI/daemon behavior. This repository was
-updated and tested on 2026-04-23 with:
+originally updated and tested on 2026-04-23 with:
 
 ```text
 nym-vpnc 1.28.0
 nym-vpnd Build Version: 1.28.0
 nym-vpnd Commit SHA: 882cc06d9988459937d77fa16c63cd0749819ce1
 ```
+
+The image now defaults to matching `nym-vpnc` and `nym-vpnd` packages at
+`2026.11.3`. Override `NYMVPN_VERSION` at build time only after validating a
+new release:
+
+```bash
+NYMVPN_VERSION=2026.11.3 docker compose build --pull
+```
+
+The packages come from the current official repository bootstrap at
+`https://apt-ppa.nym.com/nym-repo-setup.deb`.
 
 ## How It Works
 
@@ -43,9 +54,10 @@ The host only sees:
 127.0.0.1:1090 -> sslocal1 -> ssserver1 -> NymVPN tunnel
 ```
 
-`ssserver1` and `sslocal1` use Shadowsocks method `none` intentionally because
-that hop stays inside the local Docker network namespace. The host port is bound
-to `127.0.0.1` only.
+`ssserver1` and `sslocal1` use Shadowsocks method `none` with an empty password
+intentionally because that hop stays inside the local Docker network namespace.
+The host port is bound to `127.0.0.1` only. Compose waits for NymVPN's
+`connect --wait` to complete before starting either Shadowsocks service.
 
 ## Why D-Bus And Polkit Are Included
 
@@ -116,7 +128,7 @@ Accepted variables:
 
 Each side must have either an ID or a country. If both are set for the same side,
 the country takes precedence. The script maps those variables to the NymVPN
-`1.28.0` flags `--entry-id`, `--entry-country`, `--exit-id`, and
+`2026.11.3` flags `--entry-id`, `--entry-country`, `--exit-id`, and
 `--exit-country`.
 
 Keep exactly one preset uncommented. You can also override the same values from
@@ -190,6 +202,10 @@ Authentication is required to access the daemon
 
 then `nym-vpnc` could not authenticate to `nym-vpnd`. Check the `dbus`,
 `polkitd`, and `vpnd` logs under `config/nymvpn1/logs/`.
+
+If `ssserver1` and `sslocal1` remain in the `Created` state, inspect the
+`nymvpn1` logs. Compose deliberately waits for `nymvpn1` to become healthy,
+which happens only after the VPN tunnel connects successfully.
 
 If NymVPN reports firewall/sysctl errors, verify that the `nymvpn1` service still
 has:

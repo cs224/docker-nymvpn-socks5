@@ -2,6 +2,9 @@
 set -euo pipefail
 
 RPC_WAIT_SECONDS="${RPC_WAIT_SECONDS:-60}"
+READY_FILE=/run/nymvpn-ready
+
+rm -f "$READY_FILE"
 
 entry_gateway_args=()
 exit_gateway_args=()
@@ -62,5 +65,8 @@ fi
 /usr/bin/nym-vpnc tunnel set --two-hop on
 /usr/bin/nym-vpnc gateway set "${entry_gateway_args[@]}" "${exit_gateway_args[@]}"
 /usr/bin/nym-vpnc connect --wait
+
+touch "$READY_FILE"
+echo "NymVPN tunnel is connected; SOCKS5 services may start."
 
 exec tail -F /var/log/vpnd.log

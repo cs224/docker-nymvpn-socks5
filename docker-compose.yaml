@@ -17,6 +17,7 @@ services:
       dockerfile: nymvpn-debian.dockerfile
       network: host
       args:
+        NYMVPN_VERSION: ${NYMVPN_VERSION:-2026.11.3}
         HTTP_PROXY: ${HTTP_PROXY:-}
         HTTPS_PROXY: ${HTTPS_PROXY:-}
         http_proxy: ${HTTP_PROXY:-}
@@ -24,6 +25,12 @@ services:
     image: nymvpn-debian:latest
     <<: *common-keys-core
     command: ["/usr/local/bin/start-nymvpn-stack.sh"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/run/nymvpn-ready"]
+      interval: 2s
+      timeout: 1s
+      retries: 90
+      start_period: 5s
     # Gateway presets. Keep exactly one uncommented. For entry and exit, set
     # either *_GATEWAY_ID or *_GATEWAY_COUNTRY. If both are set, country wins.
     environment: { ENTRY_GATEWAY_ID: "${ENTRY_GATEWAY_ID:-DBBCDYsgAAj7g4FLQkSxXZAcdG5m9Hx8vMreqRaX1Yqo}", ENTRY_GATEWAY_COUNTRY: "${ENTRY_GATEWAY_COUNTRY:-}", EXIT_GATEWAY_ID: "${EXIT_GATEWAY_ID:-7DfXy5Ucptc5AbMWL9gHzEJ7f688a5B2eRESw9EZcsP4}", EXIT_GATEWAY_COUNTRY: "${EXIT_GATEWAY_COUNTRY:-}" }
@@ -53,15 +60,18 @@ services:
     <<: *common-keys-core
     image: ghcr.io/shadowsocks/ssserver-rust:latest
     # Local-only relay; "none" encryption is intentional here because it never leaves the container network.
-    command: ssserver -v -s 127.0.0.1:8388 -k hello-kitty -m none
+    command: ["ssserver", "-v", "-s", "127.0.0.1:8388", "-k", "", "-m", "none"]
     network_mode: service:nymvpn1
-    depends_on: ["nymvpn1"]
+    depends_on:
+      nymvpn1:
+        condition: service_healthy
+        restart: true
 
   sslocal1:
     <<: *common-keys-core
     image: ghcr.io/shadowsocks/sslocal-rust:latest
     # Binds to 0.0.0.0 inside the container, but the host port is loopback-only (see 127.0.0.1 mapping above).
-    command: sslocal -b 0.0.0.0:1080 -s 127.0.0.1:8388 -k hello-kitty -m none
+    command: ["sslocal", "-b", "0.0.0.0:1080", "-s", "127.0.0.1:8388", "-k", "", "-m", "none"]
     network_mode: service:nymvpn1
     depends_on:
       - ssserver1

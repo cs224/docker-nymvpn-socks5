@@ -1,9 +1,11 @@
 # Use Debian Bookworm as the base image
 FROM debian:bookworm-slim
 
+ARG NYMVPN_VERSION=2026.11.3
+
 LABEL maintainer="me <me@me.me>"
 LABEL name="nymvpn-debian"
-LABEL version="latest"
+LABEL version="${NYMVPN_VERSION}"
 
 # Install needed packages.
 RUN apt-get update \
@@ -11,7 +13,6 @@ RUN apt-get update \
     lsb-release \
     apt-transport-https \
     ca-certificates \
-    wget \
     curl \
     gnupg \
     procps \
@@ -23,12 +24,17 @@ RUN apt-get update \
     supervisor \
   && rm -rf /var/lib/apt/lists/*
 
-RUN wget https://apt.nymtech.net/pool/main/n/nym-repo-setup/nym-repo-setup_1.0.1_amd64.deb -O /tmp/nym-repo-setup_1.0.1_amd64.deb
-RUN dpkg -i /tmp/nym-repo-setup_1.0.1_amd64.deb
+RUN curl -fsSL -o /tmp/nym-repo-setup.deb \
+    "https://apt-ppa.nym.com/nym-repo-setup.deb" \
+  && dpkg -i /tmp/nym-repo-setup.deb \
+  && rm -f /tmp/nym-repo-setup.deb
+
 RUN apt-get update \
-  && apt-get install -y nym-vpnc nym-vpnd \
+  && apt-get install -y --no-install-recommends \
+    "nym-vpnc=${NYMVPN_VERSION}" \
+    "nym-vpnd=${NYMVPN_VERSION}" \
   && rm -rf /var/lib/apt/lists/* \
-  && rm -f /tmp/nym-repo-setup_1.0.1_amd64.deb
+  && test "$(dpkg-query -W -f='${Version}' nym-vpnc)" = "$(dpkg-query -W -f='${Version}' nym-vpnd)"
 
 # https://nym.com/docs/developers/nymvpncli
 # Configurations are stored in /etc/nym. State stored between runs (keys, mnemonic, etc) are stored in /var/lib/nym-vpnd
